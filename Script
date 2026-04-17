@@ -1,0 +1,669 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ScriptCraft AI — YouTube Script Writer</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #12121a;
+    --card: #1a1a26;
+    --border: #2a2a3d;
+    --accent: #ff4d6d;
+    --accent2: #ffd166;
+    --accent3: #06d6a0;
+    --text: #f0f0f8;
+    --muted: #7a7a9a;
+    --glow: rgba(255, 77, 109, 0.15);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Background effects */
+  body::before {
+    content: '';
+    position: fixed;
+    top: -200px; left: -200px;
+    width: 600px; height: 600px;
+    background: radial-gradient(circle, rgba(255,77,109,0.08) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+  body::after {
+    content: '';
+    position: fixed;
+    bottom: -200px; right: -200px;
+    width: 500px; height: 500px;
+    background: radial-gradient(circle, rgba(6,214,160,0.06) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 0 24px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Header */
+  header {
+    padding: 40px 0 20px;
+    text-align: center;
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(255,77,109,0.1);
+    border: 1px solid rgba(255,77,109,0.3);
+    color: var(--accent);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 6px 14px;
+    border-radius: 20px;
+    margin-bottom: 20px;
+  }
+
+  h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2.4rem, 6vw, 4rem);
+    font-weight: 900;
+    line-height: 1.1;
+    margin-bottom: 16px;
+    background: linear-gradient(135deg, #f0f0f8 30%, #ff4d6d 70%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .subtitle {
+    color: var(--muted);
+    font-size: 1rem;
+    font-weight: 300;
+    max-width: 480px;
+    margin: 0 auto 40px;
+    line-height: 1.6;
+  }
+
+  /* Form card */
+  .form-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 36px;
+    margin-bottom: 32px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .form-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2), var(--accent3));
+  }
+
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    margin-bottom: 20px;
+  }
+
+  @media (max-width: 600px) {
+    .form-grid { grid-template-columns: 1fr; }
+    .form-card { padding: 24px; }
+  }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .field.full { grid-column: 1 / -1; }
+
+  label {
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  input, select, textarea {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.95rem;
+    padding: 12px 16px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    width: 100%;
+  }
+
+  input:focus, select:focus, textarea:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--glow);
+  }
+
+  select option { background: var(--surface); }
+
+  textarea {
+    resize: vertical;
+    min-height: 80px;
+  }
+
+  /* Tags */
+  .tone-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 4px;
+  }
+
+  .tag {
+    padding: 6px 14px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    font-size: 0.82rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    user-select: none;
+  }
+
+  .tag:hover { border-color: var(--accent); color: var(--accent); }
+
+  .tag.active {
+    background: rgba(255,77,109,0.12);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  /* Generate button */
+  .btn-generate {
+    width: 100%;
+    padding: 16px;
+    background: linear-gradient(135deg, #ff4d6d, #ff2d55);
+    border: none;
+    border-radius: 12px;
+    color: white;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 1rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+    overflow: hidden;
+    letter-spacing: 0.3px;
+    margin-top: 8px;
+  }
+
+  .btn-generate:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: 0 8px 24px rgba(255,77,109,0.35);
+  }
+
+  .btn-generate:active:not(:disabled) { transform: translateY(0); }
+
+  .btn-generate:disabled {
+    opacity: 0.7;
+    cursor: not-allowed;
+  }
+
+  /* Loading */
+  .loader {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .spinner {
+    width: 18px; height: 18px;
+    border: 2px solid rgba(255,255,255,0.3);
+    border-top-color: white;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Output */
+  .output-section {
+    display: none;
+    animation: fadeUp 0.5s ease forwards;
+  }
+
+  .output-section.visible { display: block; }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .output-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+    flex-wrap: gap;
+    gap: 12px;
+  }
+
+  .output-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.4rem;
+    font-weight: 700;
+  }
+
+  .btn-copy {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 18px;
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--muted);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .btn-copy:hover { border-color: var(--accent3); color: var(--accent3); }
+  .btn-copy.copied { border-color: var(--accent3); color: var(--accent3); }
+
+  /* Script sections */
+  .script-block {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    margin-bottom: 16px;
+  }
+
+  .script-block-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 20px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .section-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+  }
+
+  .section-label {
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .script-content {
+    padding: 20px;
+    line-height: 1.8;
+    font-size: 0.95rem;
+    color: #d0d0e8;
+    white-space: pre-wrap;
+  }
+
+  /* Stats bar */
+  .stats-bar {
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+    padding: 16px 20px;
+    background: var(--surface);
+    border-radius: 12px;
+    margin-bottom: 20px;
+    border: 1px solid var(--border);
+  }
+
+  .stat {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .stat-value {
+    font-size: 1.1rem;
+    font-weight: 500;
+    color: var(--accent2);
+  }
+
+  .stat-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--muted);
+  }
+
+  /* Error */
+  .error-box {
+    background: rgba(255,77,109,0.08);
+    border: 1px solid rgba(255,77,109,0.3);
+    border-radius: 12px;
+    padding: 16px 20px;
+    color: #ff8fa3;
+    font-size: 0.9rem;
+    display: none;
+  }
+
+  .error-box.visible { display: block; }
+
+  /* Footer */
+  footer {
+    text-align: center;
+    padding: 40px 0;
+    color: var(--muted);
+    font-size: 0.8rem;
+  }
+
+  .pro-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: linear-gradient(135deg, rgba(255,209,102,0.15), rgba(255,77,109,0.1));
+    border: 1px solid rgba(255,209,102,0.3);
+    color: var(--accent2);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    padding: 5px 12px;
+    border-radius: 20px;
+    margin-bottom: 8px;
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <div class="badge">✦ AI Powered</div>
+    <h1>ScriptCraft AI</h1>
+    <p class="subtitle">Turn your idea into a full YouTube script in seconds — hooks, story, CTA and all.</p>
+  </header>
+
+  <div class="form-card">
+    <div class="form-grid">
+      <div class="field full">
+        <label>Video Topic / Title</label>
+        <input type="text" id="topic" placeholder="e.g. How to make $1000/month with AI tools" />
+      </div>
+
+      <div class="field">
+        <label>Target Audience</label>
+        <input type="text" id="audience" placeholder="e.g. Beginners, Students, Freelancers" />
+      </div>
+
+      <div class="field">
+        <label>Video Duration</label>
+        <select id="duration">
+          <option value="3-5">3–5 minutes (Short)</option>
+          <option value="7-10" selected>7–10 minutes (Standard)</option>
+          <option value="15-20">15–20 minutes (Long Form)</option>
+        </select>
+      </div>
+
+      <div class="field full">
+        <label>Script Tone</label>
+        <div class="tone-tags">
+          <span class="tag active" data-tone="Energetic & Engaging">⚡ Energetic</span>
+          <span class="tag" data-tone="Educational & Informative">📚 Educational</span>
+          <span class="tag" data-tone="Conversational & Casual">💬 Casual</span>
+          <span class="tag" data-tone="Professional & Authoritative">🎯 Professional</span>
+          <span class="tag" data-tone="Funny & Entertaining">😂 Funny</span>
+          <span class="tag" data-tone="Storytelling & Emotional">❤️ Story-driven</span>
+        </div>
+      </div>
+
+      <div class="field full">
+        <label>Key Points to Cover (Optional)</label>
+        <textarea id="keypoints" placeholder="e.g. Include ChatGPT, Midjourney, and automation tools. Mention real income examples..."></textarea>
+      </div>
+    </div>
+
+    <button class="btn-generate" id="generateBtn" onclick="generateScript()">
+      ✦ Generate Full Script
+    </button>
+  </div>
+
+  <div class="error-box" id="errorBox"></div>
+
+  <div class="output-section" id="outputSection">
+    <div class="output-header">
+      <div class="output-title">Your Script is Ready ✦</div>
+      <button class="btn-copy" id="copyBtn" onclick="copyScript()">
+        📋 Copy All
+      </button>
+    </div>
+
+    <div class="stats-bar" id="statsBar"></div>
+
+    <div id="scriptOutput"></div>
+  </div>
+
+  <footer>
+    <div class="pro-badge">✦ ScriptCraft Pro — $3/month</div>
+    <p>Unlimited scripts · All tones · Priority generation</p>
+  </footer>
+</div>
+
+<script>
+  let selectedTone = 'Energetic & Engaging';
+  let fullScriptText = '';
+
+  // Tone tag selection
+  document.querySelectorAll('.tag').forEach(tag => {
+    tag.addEventListener('click', () => {
+      document.querySelectorAll('.tag').forEach(t => t.classList.remove('active'));
+      tag.classList.add('active');
+      selectedTone = tag.dataset.tone;
+    });
+  });
+
+  async function generateScript() {
+    const topic = document.getElementById('topic').value.trim();
+    const audience = document.getElementById('audience').value.trim() || 'General audience';
+    const duration = document.getElementById('duration').value;
+    const keypoints = document.getElementById('keypoints').value.trim();
+
+    if (!topic) {
+      showError('Please enter a video topic first!');
+      return;
+    }
+
+    const btn = document.getElementById('generateBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="loader"><span class="spinner"></span> Writing your script...</span>';
+
+    document.getElementById('errorBox').classList.remove('visible');
+    document.getElementById('outputSection').classList.remove('visible');
+
+    const durationMap = {
+      '3-5': '3 to 5 minutes',
+      '7-10': '7 to 10 minutes',
+      '15-20': '15 to 20 minutes'
+    };
+
+    const prompt = `You are an expert YouTube scriptwriter. Write a complete, high-performing YouTube script.
+
+Topic: ${topic}
+Target Audience: ${audience}
+Duration: ${durationMap[duration]}
+Tone: ${selectedTone}
+${keypoints ? `Key Points to Include: ${keypoints}` : ''}
+
+Write the script in this EXACT format with these section headers:
+
+[HOOK]
+(A powerful 15-20 second hook that grabs attention immediately. Start with a bold statement, question, or shocking fact.)
+
+[INTRO]
+(Brief 30-second intro, introduce yourself/channel, what viewer will learn)
+
+[MAIN CONTENT]
+(The full main body of the script. Use natural speaking language. Include transitions. Break into clear points.)
+
+[EXAMPLES & STORIES]
+(Real-world examples, analogies, or mini-stories to make content relatable)
+
+[CALL TO ACTION]
+(End with a strong CTA — like, subscribe, comment. Make it feel natural, not forced.)
+
+Write in a natural speaking voice. Use short sentences. Be engaging. No filler words. Make every line count.`;
+
+    try {
+      const response = await fetch("https://api.anthropic.com/v1/messages", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model: "waseem-sonnet-4-20250514",
+          max_tokens: 1000,
+          messages: [{ role: "user", content: prompt }]
+        })
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error?.message || 'API error');
+      }
+
+      const scriptText = data.content[0]?.text || '';
+      fullScriptText = scriptText;
+      renderScript(scriptText, topic);
+
+    } catch (err) {
+      showError('Something went wrong: ' + err.message);
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = '✦ Generate Full Script';
+    }
+  }
+
+  function renderScript(text, topic) {
+    const sections = [
+      { key: '[HOOK]', label: 'Hook', color: '#ff4d6d', emoji: '🎣' },
+      { key: '[INTRO]', label: 'Intro', color: '#ffd166', emoji: '👋' },
+      { key: '[MAIN CONTENT]', label: 'Main Content', color: '#06d6a0', emoji: '📝' },
+      { key: '[EXAMPLES & STORIES]', label: 'Examples & Stories', color: '#a78bfa', emoji: '💡' },
+      { key: '[CALL TO ACTION]', label: 'Call to Action', color: '#38bdf8', emoji: '🔔' },
+    ];
+
+    let html = '';
+    let wordCount = 0;
+
+    for (let i = 0; i < sections.length; i++) {
+      const sec = sections[i];
+      const nextSec = sections[i + 1];
+
+      const startIdx = text.indexOf(sec.key);
+      if (startIdx === -1) continue;
+
+      const contentStart = startIdx + sec.key.length;
+      const endIdx = nextSec ? text.indexOf(nextSec.key) : text.length;
+      const content = text.slice(contentStart, endIdx !== -1 ? endIdx : undefined).trim();
+
+      if (!content) continue;
+      wordCount += content.split(/\s+/).length;
+
+      html += `
+        <div class="script-block">
+          <div class="script-block-header">
+            <div class="section-dot" style="background:${sec.color}"></div>
+            <span class="section-label">${sec.emoji} ${sec.label}</span>
+          </div>
+          <div class="script-content">${escapeHtml(content)}</div>
+        </div>
+      `;
+    }
+
+    // If parsing failed, just show raw
+    if (!html) {
+      html = `<div class="script-block"><div class="script-content">${escapeHtml(text)}</div></div>`;
+      wordCount = text.split(/\s+/).length;
+    }
+
+    const speakingMinutes = Math.round(wordCount / 130);
+
+    document.getElementById('statsBar').innerHTML = `
+      <div class="stat">
+        <div class="stat-value">${wordCount.toLocaleString()}</div>
+        <div class="stat-label">Words</div>
+      </div>
+      <div class="stat">
+        <div class="stat-value">~${speakingMinutes} min</div>
+        <div class="stat-label">Speaking Time</div>
+      </div>
+      <div class="stat">
+        <div class="stat-value">5</div>
+        <div class="stat-label">Sections</div>
+      </div>
+      <div class="stat">
+        <div class="stat-value">${selectedTone.split(' ')[0]}</div>
+        <div class="stat-label">Tone</div>
+      </div>
+    `;
+
+    document.getElementById('scriptOutput').innerHTML = html;
+    document.getElementById('outputSection').classList.add('visible');
+    document.getElementById('outputSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function copyScript() {
+    navigator.clipboard.writeText(fullScriptText).then(() => {
+      const btn = document.getElementById('copyBtn');
+      btn.textContent = '✓ Copied!';
+      btn.classList.add('copied');
+      setTimeout(() => {
+        btn.textContent = '📋 Copy All';
+        btn.classList.remove('copied');
+      }, 2000);
+    });
+  }
+
+  function showError(msg) {
+    const box = document.getElementById('errorBox');
+    box.textContent = '⚠ ' + msg;
+    box.classList.add('visible');
+  }
+
+  function escapeHtml(text) {
+    return text
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/\n/g, '<br>');
+  }
+</script>
+</body>
+</html>
